@@ -19,7 +19,6 @@ HTML_TEMPLATE = """
         header { background-color: #18191c; padding: 12px 16px; border-bottom: 1px solid #2c2e33; display: flex; justify-content: space-between; align-items: center; }
         .brand { font-size: 17px; font-weight: 700; color: #a8c7fa; display: flex; align-items: center; gap: 6px; }
         .badge { background: #1e3a5f; color: #7cc4fa; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
-        .header-btns { display: flex; gap: 8px; }
         .btn-small { background: #282a2f; color: #e3e3e3; border: 1px solid #3c4043; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
         
         .quick-prompts { background: #141518; padding: 8px 12px; display: flex; gap: 8px; overflow-x: auto; border-bottom: 1px solid #24262b; scrollbar-width: none; }
@@ -49,9 +48,7 @@ HTML_TEMPLATE = """
 <body>
     <header>
         <div class="brand">🚀 Pro AI <span class="badge">USA Studio</span></div>
-        <div class="header-btns">
-            <button class="btn-small" onclick="clearChat()">+ New Chat</button>
-        </div>
+        <button class="btn-small" onclick="clearChat()">+ New Chat</button>
     </header>
 
     <div class="quick-prompts">
@@ -175,7 +172,7 @@ HTML_TEMPLATE = """
                     chatHistory.push({ role: 'model', parts: [{ text: data.reply }] });
                 }
             } catch (err) {
-                loadingDiv.textContent = 'নেটওয়ার্ক এরর! আবার চেষ্টা করুন।';
+                loadingDiv.textContent = 'সার্ভার রেসপন্স করতে দেরি করছে অথবা নেটওয়ার্ক সমস্যা। অনুগ্রহ করে ১ মিনিট পর আবার চেষ্টা করুন।';
             } finally {
                 isSending = false;
             }
@@ -185,13 +182,4 @@ HTML_TEMPLATE = """
 </html>
 """
 
-@app.route("/")
-def index():
-    return render_template_string(HTML_TEMPLATE)
-
-@app.route("/chat", methods=["POST"])
-def chat():
-    if not GEMINI_API_KEY:
-        return jsonify({"status": "error", "reply": "Error: Render-এ GEMINI_API_KEY সেট করা হয়নি!"})
-
-    data = request.json
+SYSTEM_PROMPT = """You are an elite, world-class Research Analyst, Master Storyteller, and YouTube Strategist specialized in the USA audience market.
