@@ -4,45 +4,73 @@ from flask import Flask, request, jsonify, render_template_string
 
 app = Flask(__name__)
 
-# Render-এর Environment Variable থেকে API Key নেবে
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 
 HTML_TEMPLATE = """
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pro AI Assistant</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pro AI Studio (USA Edition)</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: #131314; color: #e3e3e3; display: flex; flex-direction: column; height: 100vh; }
-        header { background-color: #1e1f20; padding: 15px 20px; text-align: center; font-size: 18px; font-weight: bold; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; }
-        .clear-btn { background: #333; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
-        #chat-box { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; max-width: 800px; width: 100%; margin: 0 auto; }
-        .msg { padding: 12px 16px; border-radius: 12px; max-width: 85%; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word; font-size: 15px; }
-        .user { background-color: #2b2d30; align-self: flex-end; color: #fff; border-bottom-right-radius: 2px; }
-        .bot { background-color: #1e1f20; align-self: flex-start; border: 1px solid #333; border-bottom-left-radius: 2px; }
-        .input-area { background-color: #1e1f20; padding: 12px; border-top: 1px solid #333; display: flex; justify-content: center; }
-        .input-container { display: flex; gap: 8px; max-width: 800px; width: 100%; align-items: center; }
-        textarea { flex: 1; background: #2b2d30; color: #fff; border: 1px solid #444; border-radius: 20px; padding: 12px 16px; resize: none; height: 48px; font-size: 15px; outline: none; }
-        button.icon-btn { background: #2b2d30; color: #e3e3e3; border: 1px solid #444; border-radius: 50%; width: 46px; height: 46px; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: #0f1012; color: #e3e3e3; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+        header { background-color: #18191c; padding: 12px 16px; border-bottom: 1px solid #2c2e33; display: flex; justify-content: space-between; align-items: center; }
+        .brand { font-size: 17px; font-weight: 700; color: #a8c7fa; display: flex; align-items: center; gap: 6px; }
+        .badge { background: #1e3a5f; color: #7cc4fa; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
+        .header-btns { display: flex; gap: 8px; }
+        .btn-small { background: #282a2f; color: #e3e3e3; border: 1px solid #3c4043; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+        
+        .quick-prompts { background: #141518; padding: 8px 12px; display: flex; gap: 8px; overflow-x: auto; border-bottom: 1px solid #24262b; scrollbar-width: none; }
+        .quick-prompts::-webkit-scrollbar { display: none; }
+        .chip { background: #222429; color: #c4c7c5; border: 1px solid #37393e; padding: 6px 12px; border-radius: 16px; font-size: 12px; white-space: nowrap; cursor: pointer; }
+        .chip:hover { background: #2f3239; color: #fff; }
+
+        #chat-box { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; max-width: 850px; width: 100%; margin: 0 auto; }
+        .msg-wrapper { display: flex; flex-direction: column; max-width: 90%; }
+        .user-wrap { align-self: flex-end; }
+        .bot-wrap { align-self: flex-start; width: 100%; }
+        
+        .msg { padding: 14px 16px; border-radius: 14px; line-height: 1.65; white-space: pre-wrap; word-wrap: break-word; font-size: 15px; }
+        .user { background-color: #262930; color: #fff; border-bottom-right-radius: 3px; }
+        .bot { background-color: #18191c; border: 1px solid #2c2e33; border-bottom-left-radius: 3px; }
+        
+        .copy-btn { align-self: flex-start; margin-top: 6px; background: #222429; color: #a8c7fa; border: 1px solid #37393e; padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+        
+        .input-area { background-color: #18191c; padding: 10px 12px; border-top: 1px solid #2c2e33; }
+        .input-container { display: flex; gap: 8px; max-width: 850px; width: 100%; margin: 0 auto; align-items: flex-end; }
+        textarea { flex: 1; background: #24262b; color: #fff; border: 1px solid #3c4043; border-radius: 18px; padding: 11px 15px; resize: none; height: 46px; max-height: 120px; font-size: 15px; outline: none; line-height: 1.4; }
+        button.icon-btn { background: #24262b; color: #e3e3e3; border: 1px solid #3c4043; border-radius: 50%; width: 46px; height: 46px; cursor: pointer; font-size: 18px; flex-shrink: 0; }
         button.icon-btn.recording { background: #d93025; color: white; border-color: #d93025; }
-        button.send-btn { background: #a8c7fa; color: #062e6f; border: none; border-radius: 50%; width: 46px; height: 46px; cursor: pointer; font-size: 18px; font-weight: bold; }
+        button.send-btn { background: #a8c7fa; color: #062e6f; border: none; border-radius: 50%; width: 46px; height: 46px; cursor: pointer; font-size: 18px; font-weight: bold; flex-shrink: 0; }
     </style>
 </head>
 <body>
     <header>
-        <span>🚀 Pro AI</span>
-        <button class="clear-btn" onclick="clearChat()">New Chat</button>
+        <div class="brand">🚀 Pro AI <span class="badge">USA Studio</span></div>
+        <div class="header-btns">
+            <button class="btn-small" onclick="clearChat()">+ New Chat</button>
+        </div>
     </header>
-    <div id="chat-box">
-        <div class="msg bot">আসসালামু আলাইকুম! আমি আপনার পার্সোনাল Pro AI। ইউটিউব স্ক্রিপ্ট, রিসার্চ বা যেকোনো প্রশ্ন করতে পারেন।</div>
+
+    <div class="quick-prompts">
+        <div class="chip" onclick="usePreset('Find 5 zero-competition trending YouTube niches in the USA right now for 20-30 min documentary videos.')">🔥 USA Zero-Comp Niches</div>
+        <div class="chip" onclick="usePreset('Research and write a 15-minute suspenseful CIA secret mission script in the style of Tom Clancy with Unreal Engine 5 visual prompts.')">🕵️ CIA Mission Script + UE5</div>
+        <div class="chip" onclick="usePreset('Research a rare, brutal insect battle in nature and write a gripping 10-minute David Attenborough style script with iClone prompts.')">🪲 Insect World + iClone</div>
+        <div class="chip" onclick="usePreset('Find trending USA YouTube Shorts topics right now with zero competition and write 3 viral scripts.')">⚡ USA Viral Shorts</div>
     </div>
+
+    <div id="chat-box">
+        <div class="msg-wrapper bot-wrap">
+            <div class="msg bot">আসসালামু আলাইকুম! আপনার **Pro AI (USA Studio Edition)** এখন লাইভ ওয়েব সার্চ, বিশ্বমানের সাহিত্যিক স্টাইল এবং Unreal Engine 5 / iClone / GTA 6 প্রম্পট ইঞ্জিনসহ প্রস্তুত। উপরের কুইক বাটনে ট্যাপ করুন অথবা আপনার টপিক লিখুন!</div>
+        </div>
+    </div>
+
     <div class="input-area">
         <div class="input-container">
             <button id="mic-btn" class="icon-btn" onclick="toggleMic()" title="Voice Input">🎤</button>
-            <textarea id="user-input" placeholder="এখানে লিখুন..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendMessage();}"></textarea>
+            <textarea id="user-input" placeholder="টপিক লিখুন বা ভয়েস দিন..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendMessage();}"></textarea>
             <button class="send-btn" onclick="sendMessage()">➤</button>
         </div>
     </div>
@@ -57,7 +85,7 @@ HTML_TEMPLATE = """
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             recognition = new SpeechRecognition();
             recognition.lang = 'bn-BD';
-            recognition.continuous = false; // একবার কথা বললেই অটো বন্ধ হবে
+            recognition.continuous = false;
             recognition.interimResults = false;
 
             recognition.onresult = (event) => {
@@ -83,19 +111,42 @@ HTML_TEMPLATE = """
             }
         }
 
+        function usePreset(text) {
+            const input = document.getElementById('user-input');
+            input.value = text;
+            input.focus();
+        }
+
         function appendMessage(text, sender) {
             const box = document.getElementById('chat-box');
+            const wrapper = document.createElement('div');
+            wrapper.className = 'msg-wrapper ' + (sender === 'user' ? 'user-wrap' : 'bot-wrap');
+
             const div = document.createElement('div');
             div.className = 'msg ' + sender;
             div.textContent = text;
-            box.appendChild(div);
+            wrapper.appendChild(div);
+
+            if (sender === 'bot') {
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'copy-btn';
+                copyBtn.textContent = '📋 Copy Text';
+                copyBtn.onclick = () => {
+                    navigator.clipboard.writeText(div.textContent);
+                    copyBtn.textContent = '✅ Copied!';
+                    setTimeout(() => copyBtn.textContent = '📋 Copy Text', 2000);
+                };
+                wrapper.appendChild(copyBtn);
+            }
+
+            box.appendChild(wrapper);
             box.scrollTop = box.scrollHeight;
             return div;
         }
 
         function clearChat() {
             chatHistory = [];
-            document.getElementById('chat-box').innerHTML = '<div class="msg bot">নতুন চ্যাট শুরু হয়েছে। কীভাবে সাহায্য করতে পারি?</div>';
+            document.getElementById('chat-box').innerHTML = '<div class="msg-wrapper bot-wrap"><div class="msg bot">নতুন চ্যাট শুরু হয়েছে। ইউএসএ মার্কেটের কোন নিশ বা স্ক্রিপ্ট নিয়ে কাজ করবেন?</div></div>';
         }
 
         async function sendMessage() {
@@ -109,7 +160,7 @@ HTML_TEMPLATE = """
             isSending = true;
 
             appendMessage(text, 'user');
-            const loadingDiv = appendMessage('ভাবছি...', 'bot');
+            const loadingDiv = appendMessage('🔍 লাইভ ওয়েব রিসার্চ ও এনালাইসিস চলছে...', 'bot');
 
             try {
                 const res = await fetch('/chat', {
@@ -142,37 +193,3 @@ def index():
 def chat():
     if not GEMINI_API_KEY:
         return jsonify({"status": "error", "reply": "Error: Render-এ GEMINI_API_KEY সেট করা হয়নি!"})
-
-    data = request.json
-    user_msg = data.get("message", "")
-    history = data.get("history", [])
-
-    # প্রো-লেভেল সিস্টেম নির্দেশনা (হিউম্যান টাচ ও ডিপ রিসার্চ)
-    system_instruction = (
-        "You are an expert AI assistant and scriptwriter. Write deeply researched, natural, "
-        "and human-like responses without robotic patterns. Respond in the same language as the user."
-    )
-
-    contents = history + [{"role": "user", "parts": [{"text": user_msg}]}]
-    
-    url = f"https://googleapis.com{GEMINI_API_KEY}"
-    payload = {
-        "system_instruction": {"parts": [{"text": system_instruction}]},
-        "contents": contents
-    }
-
-    try:
-        response = requests.post(url, json=payload, timeout=60)
-        res_json = response.json()
-        if "candidates" in res_json:
-            reply = res_json["candidates"][0]["content"]["parts"][0]["text"]
-            return jsonify({"status": "ok", "reply": reply})
-        else:
-            err_msg = res_json.get("error", {}).get("message", "Unknown API Error")
-            return jsonify({"status": "error", "reply": f"API Error: {err_msg}"})
-    except Exception as e:
-        return jsonify({"status": "error", "reply": f"Server Error: {str(e)}"})
-
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 10000))
-    app.run(host="0.0.0.0", port=port)
