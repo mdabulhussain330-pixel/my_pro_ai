@@ -28,7 +28,7 @@ HTML_TEMPLATE = """
         .chip:hover { background: #2f3239; color: #fff; }
 
         #chat-box { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; max-width: 850px; width: 100%; margin: 0 auto; }
-        .msg-wrapper { display: flex; flex-direction: column; max-width: 90%; }
+        .msg-wrapper { display: flex; flex-direction: column; max-width: 92%; }
         .user-wrap { align-self: flex-end; }
         .bot-wrap { align-self: flex-start; width: 100%; }
         
@@ -36,7 +36,7 @@ HTML_TEMPLATE = """
         .user { background-color: #262930; color: #fff; border-bottom-right-radius: 3px; }
         .bot { background-color: #18191c; border: 1px solid #2c2e33; border-bottom-left-radius: 3px; }
         
-        .copy-btn { align-self: flex-start; margin-top: 6px; background: #222429; color: #a8c7fa; border: 1px solid #37393e; padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+        .copy-btn { align-self: flex-start; margin-top: 6px; background: #222429; color: #a8c7fa; border: 1px solid #37393e; padding: 5px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; }
         
         .input-area { background-color: #18191c; padding: 10px 12px; border-top: 1px solid #2c2e33; }
         .input-container { display: flex; gap: 8px; max-width: 850px; width: 100%; margin: 0 auto; align-items: flex-end; }
@@ -55,15 +55,15 @@ HTML_TEMPLATE = """
     </header>
 
     <div class="quick-prompts">
-        <div class="chip" onclick="usePreset('Find 5 zero-competition trending YouTube niches in the USA right now for 20-30 min documentary videos.')">🔥 USA Zero-Comp Niches</div>
-        <div class="chip" onclick="usePreset('Research and write a 15-minute suspenseful CIA secret mission script in the style of Tom Clancy with Unreal Engine 5 visual prompts.')">🕵️ CIA Mission Script + UE5</div>
-        <div class="chip" onclick="usePreset('Research a rare, brutal insect battle in nature and write a gripping 10-minute David Attenborough style script with iClone prompts.')">🪲 Insect World + iClone</div>
-        <div class="chip" onclick="usePreset('Find trending USA YouTube Shorts topics right now with zero competition and write 3 viral scripts.')">⚡ USA Viral Shorts</div>
+        <div class="chip" onclick="usePreset('Search live USA trends right now and find 5 zero-competition YouTube niches for 20-30 min documentary videos with high RPM.')">🔥 USA Zero-Comp Niches</div>
+        <div class="chip" onclick="usePreset('Research real declassified or historical intelligence operations and write a gripping 15-minute CIA secret mission script in the literary style of Tom Clancy & John le Carre, including Unreal Engine 5 & iClone scene prompts.')">🕵️ CIA Mission Script + UE5</div>
+        <div class="chip" onclick="usePreset('Research a real, brutal insect battle in nature from scientific sources and write a suspenseful 10-minute David Attenborough style narration script with Unreal Engine 5 macro visual prompts.')">🪲 Insect World + UE5</div>
+        <div class="chip" onclick="usePreset('Search trending USA YouTube Shorts topics right now with low competition and write 3 viral human-sounding scripts with GTA 6 / UE5 visual hooks.')">⚡ USA Viral Shorts</div>
     </div>
 
     <div id="chat-box">
         <div class="msg-wrapper bot-wrap">
-            <div class="msg bot">আসসালামু আলাইকুম! আপনার **Pro AI (USA Studio Edition)** এখন লাইভ ওয়েব সার্চ, বিশ্বমানের সাহিত্যিক স্টাইল এবং Unreal Engine 5 / iClone / GTA 6 প্রম্পট ইঞ্জিনসহ প্রস্তুত। উপরের কুইক বাটনে ট্যাপ করুন অথবা আপনার টপিক লিখুন!</div>
+            <div class="msg bot">আসসালামু আলাইকুম! আপনার **Pro AI (USA Studio Edition)** এখন লাইভ গুগল সার্চ, বিশ্বমানের সাহিত্যিক স্টাইল এবং Unreal Engine 5 / iClone / GTA 6 প্রম্পট ইঞ্জিনসহ প্রস্তুত। উপরের কুইক বাটনে ট্যাপ করুন অথবা আপনার টপিক লিখুন!</div>
         </div>
     </div>
 
@@ -160,7 +160,7 @@ HTML_TEMPLATE = """
             isSending = true;
 
             appendMessage(text, 'user');
-            const loadingDiv = appendMessage('🔍 লাইভ ওয়েব রিসার্চ ও এনালাইসিস চলছে...', 'bot');
+            const loadingDiv = appendMessage('🔍 লাইভ ওয়েব রিসার্চ ও বিশ্বমানের স্ক্রিপ্ট তৈরি হচ্ছে...', 'bot');
 
             try {
                 const res = await fetch('/chat', {
@@ -175,21 +175,8 @@ HTML_TEMPLATE = """
                     chatHistory.push({ role: 'model', parts: [{ text: data.reply }] });
                 }
             } catch (err) {
-                loadingDiv.textContent = 'নেটওয়ার্ক এরর! আবার চেষ্টা করুন।';
+                loadingDiv.textContent = 'সার্ভার রেসপন্স করতে দেরি করছে। অনুগ্রহ করে Render-এ Start Command: gunicorn --timeout 120 app:app সেট করে আবার চেষ্টা করুন।';
             } finally {
                 isSending = false;
             }
         }
-    </script>
-</body>
-</html>
-"""
-
-@app.route("/")
-def index():
-    return render_template_string(HTML_TEMPLATE)
-
-@app.route("/chat", methods=["POST"])
-def chat():
-    if not GEMINI_API_KEY:
-        return jsonify({"status": "error", "reply": "Error: Render-এ GEMINI_API_KEY সেট করা হয়নি!"})
