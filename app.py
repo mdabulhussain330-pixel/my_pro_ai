@@ -24,10 +24,9 @@ HTML_TEMPLATE = """
         .quick-prompts { background: #141518; padding: 8px 12px; display: flex; gap: 8px; overflow-x: auto; border-bottom: 1px solid #24262b; scrollbar-width: none; }
         .quick-prompts::-webkit-scrollbar { display: none; }
         .chip { background: #222429; color: #c4c7c5; border: 1px solid #37393e; padding: 6px 12px; border-radius: 16px; font-size: 12px; white-space: nowrap; cursor: pointer; }
-        .chip:hover { background: #2f3239; color: #fff; }
-
+        
         #chat-box { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; max-width: 850px; width: 100%; margin: 0 auto; }
-        .msg-wrapper { display: flex; flex-direction: column; max-width: 90%; }
+        .msg-wrapper { display: flex; flex-direction: column; max-width: 92%; }
         .user-wrap { align-self: flex-end; }
         .bot-wrap { align-self: flex-start; width: 100%; }
         
@@ -60,7 +59,7 @@ HTML_TEMPLATE = """
 
     <div id="chat-box">
         <div class="msg-wrapper bot-wrap">
-            <div class="msg bot">আসসালামু আলাইকুম! আপনার **Pro AI (USA Studio)** এখন লাইভ Google Search রিসার্চ, বিশ্বমানের সাহিত্যিক রাইটিং এবং Unreal Engine 5 / iClone / GTA 6 প্রম্পট ইঞ্জিনসহ প্রস্তুত। উপরের বাটনে ট্যাপ করুন অথবা আপনার টপিক লিখুন!</div>
+            <div class="msg bot">আসসালামু আলাইকুম! আপনার Pro AI (USA Studio) এখন লাইভ ওয়েব সার্চ এবং ডিপ রিসার্চ ইঞ্জিনসহ ১০০% প্রস্তুত। নিচে প্রশ্ন লিখুন অথবা উপরের বাটনে ট্যাপ করুন!</div>
         </div>
     </div>
 
@@ -157,7 +156,7 @@ HTML_TEMPLATE = """
             isSending = true;
 
             appendMessage(text, 'user');
-            const loadingDiv = appendMessage('🔍 লাইভ ওয়েব রিসার্চ ও এনালাইসিস চলছে...', 'bot');
+            const loadingDiv = appendMessage('🔍 লাইভ ওয়েব সার্চ ও ডিপ রিসার্চ চলছে...', 'bot');
 
             try {
                 const res = await fetch('/chat', {
@@ -166,12 +165,10 @@ HTML_TEMPLATE = """
                     body: JSON.stringify({ message: text, history: chatHistory })
                 });
                 
-                const contentType = res.headers.get("content-type");
-                if (!contentType || !contentType.includes("application/json")) {
-                    loadingDiv.textContent = '⚠️ সার্ভার টাইমআউট হয়েছে! Render Settings-এ Start Command হিসেবে "gunicorn --timeout 120 app:app" সেট করুন।';
-                    return;
+                if (!res.ok) {
+                    throw new Error("Server Status: " + res.status);
                 }
-
+                
                 const data = await res.json();
                 loadingDiv.textContent = data.reply;
                 if (data.status === 'ok') {
@@ -179,7 +176,7 @@ HTML_TEMPLATE = """
                     chatHistory.push({ role: 'model', parts: [{ text: data.reply }] });
                 }
             } catch (err) {
-                loadingDiv.textContent = '❌ কানেকশন এরর: ' + err.message;
+                loadingDiv.textContent = '⚠️ এরর: ' + err.message + ' — অনুগ্রহ করে ২-৩ মিনিট অপেক্ষা করে পেজটি রিফ্রেশ দিন।';
             } finally {
                 isSending = false;
             }
@@ -191,3 +188,11 @@ HTML_TEMPLATE = """
 
 @app.route("/")
 def index():
+    return render_template_string(HTML_TEMPLATE)
+
+@app.route("/chat", methods=["POST"])
+def chat():
+    if not GEMINI_API_KEY:
+        return jsonify({"status": "error", "reply": "Error: Render-এর Environment Variables-এ GEMINI_API_KEY সেট করা হয়নি!"})
+
+    data = request.json
