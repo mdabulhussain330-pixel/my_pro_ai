@@ -60,7 +60,7 @@ HTML_TEMPLATE = """
 
     <div id="chat-box">
         <div class="msg-wrapper bot-wrap">
-            <div class="msg bot">আসসালামু আলাইকুম! আপনার **Pro AI (USA Studio Edition)** এখন লাইভ ওয়েব সার্চ, বিশ্বমানের সাহিত্যিক স্টাইল এবং Unreal Engine 5 / iClone / GTA 6 প্রম্পট ইঞ্জিনসহ প্রস্তুত। উপরের কুইক বাটনে ট্যাপ করুন অথবা আপনার টপিক লিখুন!</div>
+            <div class="msg bot">আসসালামু আলাইকুম! আপনার **Pro AI (USA Studio)** এখন লাইভ Google Search রিসার্চ, বিশ্বমানের সাহিত্যিক রাইটিং এবং Unreal Engine 5 / iClone / GTA 6 প্রম্পট ইঞ্জিনসহ প্রস্তুত। উপরের বাটনে ট্যাপ করুন অথবা আপনার টপিক লিখুন!</div>
         </div>
     </div>
 
@@ -165,6 +165,13 @@ HTML_TEMPLATE = """
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ message: text, history: chatHistory })
                 });
+                
+                const contentType = res.headers.get("content-type");
+                if (!contentType || !contentType.includes("application/json")) {
+                    loadingDiv.textContent = '⚠️ সার্ভার টাইমআউট হয়েছে! Render Settings-এ Start Command হিসেবে "gunicorn --timeout 120 app:app" সেট করুন।';
+                    return;
+                }
+
                 const data = await res.json();
                 loadingDiv.textContent = data.reply;
                 if (data.status === 'ok') {
@@ -172,7 +179,7 @@ HTML_TEMPLATE = """
                     chatHistory.push({ role: 'model', parts: [{ text: data.reply }] });
                 }
             } catch (err) {
-                loadingDiv.textContent = 'সার্ভার রেসপন্স করতে দেরি করছে অথবা নেটওয়ার্ক সমস্যা। অনুগ্রহ করে ১ মিনিট পর আবার চেষ্টা করুন।';
+                loadingDiv.textContent = '❌ কানেকশন এরর: ' + err.message;
             } finally {
                 isSending = false;
             }
@@ -182,4 +189,5 @@ HTML_TEMPLATE = """
 </html>
 """
 
-SYSTEM_PROMPT = """You are an elite, world-class Research Analyst, Master Storyteller, and YouTube Strategist specialized in the USA audience market.
+@app.route("/")
+def index():
