@@ -4,7 +4,7 @@ from flask import Flask, request, jsonify, render_template_string
 
 app = Flask(__name__)
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 
 HTML_TEMPLATE = """
 <!DOCTYPE html>
@@ -12,7 +12,7 @@ HTML_TEMPLATE = """
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pro AI Studio (USA Edition)</title>
+    <title>Pro AI (USA Studio)</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
         body { background-color: #0f1012; color: #e3e3e3; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
@@ -24,7 +24,8 @@ HTML_TEMPLATE = """
         .quick-prompts { background: #141518; padding: 8px 12px; display: flex; gap: 8px; overflow-x: auto; border-bottom: 1px solid #24262b; scrollbar-width: none; }
         .quick-prompts::-webkit-scrollbar { display: none; }
         .chip { background: #222429; color: #c4c7c5; border: 1px solid #37393e; padding: 6px 12px; border-radius: 16px; font-size: 12px; white-space: nowrap; cursor: pointer; }
-        
+        .chip:hover { background: #2f3239; color: #fff; }
+
         #chat-box { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; max-width: 850px; width: 100%; margin: 0 auto; }
         .msg-wrapper { display: flex; flex-direction: column; max-width: 92%; }
         .user-wrap { align-self: flex-end; }
@@ -59,7 +60,7 @@ HTML_TEMPLATE = """
 
     <div id="chat-box">
         <div class="msg-wrapper bot-wrap">
-            <div class="msg bot">আসসালামু আলাইকুম! আপনার Pro AI (USA Studio) এখন লাইভ ওয়েব সার্চ এবং ডিপ রিসার্চ ইঞ্জিনসহ ১০০% প্রস্তুত। নিচে প্রশ্ন লিখুন অথবা উপরের বাটনে ট্যাপ করুন!</div>
+            <div class="msg bot">আসসালামু আলাইকুম! আপনার Pro AI (USA Studio) এখন লাইভ Google Search ও ডিপ রিসার্চ ইঞ্জিনসহ ১০০% প্রস্তুত। নিচে প্রশ্ন লিখুন অথবা উপরের বাটনে ট্যাপ করুন!</div>
         </div>
     </div>
 
@@ -156,7 +157,7 @@ HTML_TEMPLATE = """
             isSending = true;
 
             appendMessage(text, 'user');
-            const loadingDiv = appendMessage('🔍 লাইভ ওয়েব সার্চ ও ডিপ রিসার্চ চলছে...', 'bot');
+            const loadingDiv = appendMessage('🔍 লাইভ Google সার্চ ও ডিপ রিসার্চ চলছে...', 'bot');
 
             try {
                 const res = await fetch('/chat', {
@@ -164,19 +165,21 @@ HTML_TEMPLATE = """
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ message: text, history: chatHistory })
                 });
-                
-                if (!res.ok) {
-                    throw new Error("Server Status: " + res.status);
+                const rawText = await res.text();
+                let data;
+                try {
+                    data = JSON.parse(rawText);
+                } catch (e) {
+                    loadingDiv.textContent = '⚠️ সার্ভার রেসপন্স এরর (' + res.status + '): অনুগ্রহ করে ১ মিনিট পর আবার চেষ্টা করুন।';
+                    return;
                 }
-                
-                const data = await res.json();
                 loadingDiv.textContent = data.reply;
                 if (data.status === 'ok') {
                     chatHistory.push({ role: 'user', parts: [{ text: text }] });
                     chatHistory.push({ role: 'model', parts: [{ text: data.reply }] });
                 }
             } catch (err) {
-                loadingDiv.textContent = '⚠️ এরর: ' + err.message + ' — অনুগ্রহ করে ২-৩ মিনিট অপেক্ষা করে পেজটি রিফ্রেশ দিন।';
+                loadingDiv.textContent = '⚠️ নেটওয়ার্ক এরর: ' + err.message;
             } finally {
                 isSending = false;
             }
@@ -186,13 +189,3 @@ HTML_TEMPLATE = """
 </html>
 """
 
-@app.route("/")
-def index():
-    return render_template_string(HTML_TEMPLATE)
-
-@app.route("/chat", methods=["POST"])
-def chat():
-    if not GEMINI_API_KEY:
-        return jsonify({"status": "error", "reply": "Error: Render-এর Environment Variables-এ GEMINI_API_KEY সেট করা হয়নি!"})
-
-    data = request.json
